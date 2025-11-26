@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="row align-items-center justify-content-center py-5">
+    <div class="col-12 col-md-10 col-lg-8 text-center">
+      <h1 class="display-5 fw-bold mb-3">Welcome to COVDAR</h1>
+      <p class="lead mb-4">A clean Flask starter with user registration, login, logout, and a protected dashboard.</p>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg me-2">Get Started</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg">Log In</a>
+    </div>
+  </div>
+{% endblock %}

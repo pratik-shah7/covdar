@@ -1,0 +1,28 @@
+/* Soft gradient background */
+.bg-gradient {
+  background: radial-gradient(1250px circle at 10% 10%, rgba(99, 102, 241, 0.15), transparent 40%),
+              radial-gradient(1250px circle at 90% 10%, rgba(236, 72, 153, 0.15), transparent 40%),
+              radial-gradient(1250px circle at 50% 100%, rgba(34, 197, 94, 0.15), transparent 40%),
+              #f8f9fa;
+}
+
+.glassy {
+  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.min-vh-60 {
+  min-height: 60vh;
+}
+
+.shadow-xl {
+  box-shadow: 0 1.25rem 1.5rem rgba(0,0,0,0.08) !important;
+}
+
+.form-control-lg {
+  border-radius: 0.8rem;
+}
+
+.btn {
+  border-radius: 0.8rem;
+}

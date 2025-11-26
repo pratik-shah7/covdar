@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --primary: #2563eb;
+    --bg-main: #f3f4f6;
+    --bg-surface: #ffffff;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --success-bg: #dcfce7;
+    --success-text: #166534;
+    --warning-bg: #fef9c3;
+    --warning-text: #854d0e;
+    --danger-bg: #fee2e2;
+    --danger-text: #991b1b;
+    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  }
+
+  body {
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(225,39%,30%,0) 0, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(339,49%,30%,0) 0, transparent 50%);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--text-main);
+    margin: 0;
+    padding-bottom: 60px;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-enter { animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  /* ===== LAYOUT ===== */
+  .dashboard-container {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+
+  /* ===== HEADER SECTION ===== */
+  .header-banner {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    border-radius: 20px;
+    padding: 30px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4);
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header-banner::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+
+  .title-group p {
+    margin: 5px 0 0;
+    opacity: 0.8;
+    font-size: 0.95rem;
+  }
+
+  .back-link {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    backdrop-filter: blur(5px);
+    transition: all 0.3s;
+    z-index: 2;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .back-link:hover {
+    background: rgba(255,255,255,0.3);
+    transform: translateY(-2px);
+  }
+
+  /* ===== METRIC CARDS ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .stat-card {
+    background: var(--bg-surface);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(255,255,255,0.5);
+    transition: transform 0.3s ease;
+  }
+
+  .stat-card:hover { transform: translateY(-5px); }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+
+  .stat-info { display: flex; flex-direction: column; }
+  .stat-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+
+  /* Specific Card Colors */
+  .stat-card.secure .stat-icon { background: var(--success-bg); color: var(--success-text); }
+  .stat-card.warning .stat-icon { background: var(--warning-bg); color: var(--warning-text); }
+  .stat-card.excluded .stat-icon { background: var(--danger-bg); color: var(--danger-text); }
+
+  /* ===== TABLE STYLING ===== */
+  .table-wrapper {
+    background: transparent;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 12px; /* Creates spacing between rows */
+  }
+
+  thead th {
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0 20px 5px;
+    text-align: left;
+    border: none;
+  }
+
+  tbody tr {
+    background: var(--bg-surface);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    border-radius: 12px;
+  }
+
+  /* Rounded corners for the row cells */
+  tbody td:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+  tbody td:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+
+  tbody td {
+    padding: 20px;
+    vertical-align: middle;
+    border: none; /* remove default borders */
+  }
+
+  /* Hover effect for row */
+  tbody tr:hover {
+    transform: scale(1.01);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    z-index: 2;
+    position: relative;
+  }
+
+  .bucket-name {
+    font-weight: 600;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bucket-icon { color: var(--text-muted); opacity: 0.5; }
+
+  /* Status Badges */
+  .badge-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    gap: 6px;
+  }
+
+  /* Status Colors */
+  .status-secure { background: var(--success-bg); color: var(--success-text); border: 1px solid rgba(22, 101, 52, 0.1); }
+  .status-warning { background: var(--warning-bg); color: var(--warning-text); border: 1px solid rgba(133, 77, 14, 0.1); }
+  .status-excluded { background: #f3f4f6; color: var(--text-muted); border: 1px solid #e5e7eb; }
+
+  /* Special Excluded Tag */
+  .tag-excluded {
+    font-size: 0.7rem;
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    padding: 3px 8px;
+    border-radius: 6px;
+    margin-left: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  /* Action Button */
+  .btn-remediate {
+    background: white;
+    color: #ef4444;
+    border: 1px solid #ef4444;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-remediate:hover {
+    background: #ef4444;
+    color: white;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  }
+
+  .btn-remediate:active { transform: scale(0.96); }
+
+  /* Left border indicators for status */
+  tr.table-success { border-left: 4px solid #10b981; }
+  tr.table-warning { border-left: 4px solid #f59e0b; }
+  tr.table-secondary { border-left: 4px solid #9ca3af; }
+
+</style>
+
+<div class="dashboard-container">
+
+  <div class="header-banner animate-enter">
+    <div class="title-group">
+      <h1>S3 Compliance Dashboard</h1>
+      <p>Real-time bucket policy and encryption analysis</p>
+    </div>
+    <a href="/" class="back-link">← Back to Overview</a>
+  </div>
+
+  <div class="stats-grid animate-enter delay-1">
+    <div class="stat-card secure">
+      <div class="stat-icon">✅</div>
+      <div class="stat-info">
+        <span class="stat-label">Secure Buckets</span>
+        <span class="stat-value">{{ summary.secure if summary.secure is defined else 0 }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card warning">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-info">
+        <span class="stat-label">Violations</span>
+        <span class="stat-value">{{ summary.non_compliant if summary.non_compliant is defined else 0 }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card excluded">
+      <div class="stat-icon">🚫</div>
+      <div class="stat-info">
+        <span class="stat-label">Excluded</span>
+        <span class="stat-value">{{ summary.excluded if summary.excluded is defined else 0 }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper animate-enter delay-2">
+    <table>
+      <thead>
+        <tr>
+          <th width="40%">Bucket Name</th>
+          <th width="35%">Compliance Status</th>
+          <th width="25%" style="text-align:right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for bucket in buckets %}
+          {# Determine CSS Class based on Logic #}
+          {% set row_class = "table-secondary" %}
+          {% if 'Needs Remediation' in bucket.status %}
+            {% set row_class = "table-warning" %}
+          {% elif 'Secure' in bucket.status %}
+            {% set row_class = "table-success" %}
+          {% endif %}
+
+          <tr class="{{ row_class }}">
+            <td>
+              <div class="bucket-name">
+                <span class="bucket-icon">🪣</span>
+                {{ bucket.name }}
+              </div>
+            </td>
+
+            <td>
+              {# LOGIC: Determine Status Badge Look #}
+              {% if 'Needs Remediation' in bucket.status %}
+                <span class="badge-status status-warning">
+                  ⚠️ Needs Remediation
+                </span>
+                {% if bucket.excluded %}
+                  <span class="tag-excluded">EXCLUDED</span>
+                {% endif %}
+
+              {% elif 'Secure' in bucket.status %}
+                <span class="badge-status status-secure">
+                  ✅ Secure
+                </span>
+
+              {% else %}
+                <span class="badge-status status-excluded">
+                  {{ bucket.status }}
+                </span>
+              {% endif %}
+            </td>
+
+            <td style="text-align: right;">
+              {% if 'Needs Remediation' in bucket.status %}
+                <form method="POST" action="{{ url_for('main.s3_remediate') }}" style="display:inline;" onsubmit="return showLoading(this);">
+                  <input type="hidden" name="bucket_name" value="{{ bucket.name }}">
+                  <button type="submit" class="btn-remediate">
+                    <span>⚡ Auto-Fix</span>
+                  </button>
+                </form>
+              {% else %}
+                <span style="color: #cbd5e1; font-size: 0.85rem; font-weight: 500;">No Action Needed</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// Simple JS to show loading state on button
+function showLoading(form) {
+  const btn = form.querySelector('button');
+  const originalText = btn.innerHTML;
+  btn.style.opacity = '0.7';
+  btn.innerHTML = '<span>🔄 Fixing...</span>';
+  btn.disabled = true;
+
+  // Re-submit properly since disabled button might stop submit
+  // In a real app, this is visual only until the page reloads
+  return true;
+}
+</script>
+{% endblock %}
