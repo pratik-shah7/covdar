@@ -1,310 +1,293 @@
-import boto3
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from botocore.exceptions import ClientError
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from flask_caching import Cache
+import boto3
 
-# Initialize cache (this will be re-bound in app factory)
 cache = Cache()
 
 main_bp = Blueprint('main', __name__)
 dashboard_bp = Blueprint("dashboard_bp", __name__)
 
-# ----------------------------------------------------
-# Shared boto3 clients (thread-safe for concurrent use)
-# ----------------------------------------------------
+# --- CLIENTS ---
 AWS_REGION = os.getenv('AWS_DEFAULT_REGION', 'us-east-1')
 s3 = boto3.client('s3', region_name=AWS_REGION)
 dynamodb = boto3.client('dynamodb', region_name=AWS_REGION)
 ec2 = boto3.client('ec2', region_name=AWS_REGION)
+sm = boto3.client("secretsmanager", region_name=AWS_REGION)
+sts = boto3.client("sts", region_name=AWS_REGION)
+ram = boto3.client("ram", region_name=AWS_REGION)
+iam = boto3.client("iam", region_name=AWS_REGION)
 
 @main_bp.route('/')
 def index():
-    if current_user.is_authenticated:
-        return redirect(url_for('main.dashboard'))
+    if current_user.is_authenticated: return redirect(url_for('main.dashboard'))
     return render_template('index_public.html')
 
-
-# ==============================================================
-#  Helper Functions (cached + parallelized)
-# ==============================================================
-
 def parallel_fetch(function, items, max_workers=20):
-    """Run AWS API calls in parallel."""
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         return list(executor.map(function, items))
 
-
-# ----------------------------
-# S3 bucket security scanner
-# ----------------------------
-@cache.cached(timeout=10, key_prefix="s3_bucket_status")
-def fetch_s3_bucket_status():
-    """Fetch S3 bucket security in parallel and cache for 5 minutes."""
-    buckets = s3.list_buckets().get("Buckets", [])
-    bucket_names = [b["Name"] for b in buckets]
-
-    def check_bucket(name):
-        try:
-            cfg = s3.get_public_access_block(Bucket=name)
-            pac = cfg.get("PublicAccessBlockConfiguration", {})
-            is_secure = all([
-                pac.get("BlockPublicAcls", False),
-                pac.get("IgnorePublicAcls", False),
-                pac.get("BlockPublicPolicy", False),
-                pac.get("RestrictPublicBuckets", False)
-            ])
-        except Exception:
-            is_secure = False
-
-        return {"name": name, "is_secure": is_secure}
-
-    return parallel_fetch(check_bucket, bucket_names)
-
-
-# ----------------------------
-# EC2 AMI visibility scanner
-# ----------------------------
-@cache.cached(timeout=10, key_prefix="ec2_ami_status")
-def fetch_ec2_ami_status():
-    """Fetch AMI visibility in parallel and cache for 5 minutes."""
-    images = ec2.describe_images(Owners=['self']).get("Images", [])
-    image_ids = [img["ImageId"] for img in images]
-
-    def check_ami(image_id):
-        try:
-            attr = ec2.describe_image_attribute(
-                ImageId=image_id,
-                Attribute='launchPermission'
-            )
-            perms = attr.get("LaunchPermissions", [])
-            is_public = any(p.get("Group") == "all" for p in perms)
-        except Exception:
-            is_public = False
-        return image_id, is_public
-
-    results = parallel_fetch(check_ami, image_ids)
-    visibility_lookup = {image_id: is_public for image_id, is_public in results}
-
-    # Build final info
-    amis = []
-    for img in images:
-        image_id = img.get("ImageId")
-        amis.append({
-            "image_id": image_id,
-            "name": img.get("Name", "(no name)"),
-            "is_public": visibility_lookup.get(image_id, False)
-        })
-
-    return amis
-
-
-# ==============================================================
-#  S3 DASHBOARD
-# ==============================================================
-
-@main_bp.route('/dashboard/s3', methods=['GET'])
-@login_required
-def s3_dashboard():
-    table_name = os.getenv('CONFIG_TABLE_NAME', 'cloud_compliance_config')
-    config_key = 's3-public-access'
-
-    # Read skip list (cached automatically)
-    skip_list = cache.get(f"skiplist_{config_key}")
-    if skip_list is None:
-        skip_list = []
-        try:
-            resp = dynamodb.get_item(
-                TableName=table_name,
-                Key={'config_key': {'S': config_key}}
-            )
-            if 'Item' in resp and 'excluded_resources' in resp['Item']:
-                skip_list = [x['S'] for x in resp['Item']['excluded_resources']['L']]
-        except Exception:
-            pass
-        cache.set(f"skiplist_{config_key}", skip_list, timeout=300)
-
-    # Fetch cached bucket security status
-    bucket_status = fetch_s3_bucket_status()
-
-    buckets = []
-    for item in bucket_status:
-        name = item["name"]
-        is_secure = item["is_secure"]
-        excluded = (name in skip_list or '*' in skip_list) and not is_secure
-
-        buckets.append({
-            "name": name,
-            "status": "✅ Secure" if is_secure else "⚠️ Needs Remediation",
-            "excluded": excluded
-        })
-
-    summary = {
-        "secure": sum(1 for b in buckets if "Secure" in b["status"]),
-        "non_compliant": sum(1 for b in buckets if "Needs Remediation" in b["status"] and not b["excluded"]),
-        "excluded": sum(1 for b in buckets if b["excluded"]),
-        "total": len(buckets)
-    }
-
-    return render_template("s3_dashboard.html", buckets=buckets, summary=summary)
-
-
-# ==============================================================
-#  REMEDIATE S3
-# ==============================================================
-
-@main_bp.route('/dashboard/s3/remediate', methods=['POST'])
-@login_required
-def s3_remediate():
-    bucket_name = request.form.get('bucket_name')
-
+def get_skip_list_helper(config_key: str) -> list[str]:
     try:
-        s3.put_public_access_block(
-            Bucket=bucket_name,
-            PublicAccessBlockConfiguration={
-                'BlockPublicAcls': True,
-                'IgnorePublicAcls': True,
-                'BlockPublicPolicy': True,
-                'RestrictPublicBuckets': True
-            }
-        )
-        flash(f"✅ Successfully remediated {bucket_name}", "success")
-    except Exception as e:
-        flash(f"❌ Failed to remediate {bucket_name}: {e}", "danger")
+        resp = dynamodb.get_item(TableName=os.getenv("CONFIG_TABLE_NAME", "remediation_config"), Key={"config_key": {"S": config_key}})
+        if "Item" in resp and "excluded_resources" in resp["Item"]:
+            return [x["S"] for x in resp["Item"]["excluded_resources"]["L"]]
+    except: pass
+    return []
 
-    cache.delete("s3_bucket_status")  # invalidate cache
-    return redirect(url_for('main.s3_dashboard'))
+# --- SCANNERS ---
+@cache.cached(timeout=60, key_prefix="s3_status")
+def fetch_s3_status():
+    buckets = s3.list_buckets().get("Buckets", [])
+    def check(b):
+        try:
+            p = s3.get_public_access_block(Bucket=b).get("PublicAccessBlockConfiguration", {})
+            secure = all([p.get("BlockPublicAcls"), p.get("IgnorePublicAcls"), p.get("BlockPublicPolicy"), p.get("RestrictPublicBuckets")])
+        except: secure = False
+        return {"name": b, "is_secure": secure}
+    return parallel_fetch(lambda x: check(x['Name']), buckets)
 
+@cache.cached(timeout=60, key_prefix="ami_status")
+def fetch_ami_status():
+    images = ec2.describe_images(Owners=['self']).get("Images", [])
+    def check(img):
+        try:
+            p = ec2.describe_image_attribute(ImageId=img, Attribute='launchPermission').get("LaunchPermissions", [])
+            public = any(x.get("Group") == "all" for x in p)
+        except: public = False
+        return {"id": img, "public": public}
+    results = parallel_fetch(lambda x: check(x['ImageId']), images)
+    lookup = {r['id']: r['public'] for r in results}
+    return [{"image_id": i['ImageId'], "name": i.get('Name','(none)'), "is_public": lookup.get(i['ImageId'])} for i in images]
+
+@cache.cached(timeout=60, key_prefix="secrets_status")
+def fetch_secrets_status():
+    try: account = sts.get_caller_identity()["Account"]
+    except: account = "unknown"
+    secrets = []
+    try:
+        p = sm.get_paginator("list_secrets")
+        for page in p.paginate(): secrets.extend(page.get("SecretList", []))
+    except: return []
+
+    def check(s):
+        shared = False
+        try:
+            pol = sm.get_resource_policy(SecretId=s['ARN']).get("ResourcePolicy")
+            if pol:
+                p = json.loads(pol)
+                for stmt in p.get("Statement", []):
+                    if stmt.get("Effect") != "Allow": continue
+                    prin = stmt.get("Principal")
+                    if prin == "*" or prin == {"AWS": "*"}: shared = True
+                    elif isinstance(prin, dict):
+                        if "Service" in prin: shared = True
+                        if "AWS" in prin:
+                            aws = prin["AWS"]
+                            vals = aws if isinstance(aws, list) else [aws]
+                            for v in vals:
+                                if "arn:aws" in str(v) and str(v).split(":")[4] != account: shared = True
+                    if shared: break
+        except: pass
+        return {"name": s.get("Name"), "arn": s.get("ARN"), "shared": shared}
+    return parallel_fetch(check, secrets)
+
+@cache.cached(timeout=60, key_prefix="ram_status")
+def fetch_ram_status():
+    try: return [{"name": s.get("name"), "arn": s["resourceShareArn"], "allow_external": s.get("allowExternalPrincipals", False)} for s in ram.get_resource_shares(resourceOwner='SELF').get('resourceShares', [])]
+    except: return []
+
+@cache.cached(timeout=60, key_prefix="iam_status")
+def fetch_iam_status():
+    try: account = sts.get_caller_identity()["Account"]
+    except: account = "unknown"
+    roles = []
+    try:
+        p = iam.get_paginator('list_roles')
+        for page in p.paginate(): roles.extend(page['Roles'])
+    except: return []
+
+    def check(r):
+        public = False
+        for stmt in r.get("AssumeRolePolicyDocument", {}).get("Statement", []):
+            if stmt['Effect'] != 'Allow': continue
+            prin = stmt.get("Principal")
+            if prin == "*" or prin == {"AWS": "*"}: public = True
+            elif isinstance(prin, dict) and "AWS" in prin:
+                aws = prin["AWS"]
+                vals = aws if isinstance(aws, list) else [aws]
+                for v in vals:
+                    if v == "*" or ("arn:aws" in str(v) and str(v).split(":")[4] not in [account, "aws"]): public = True
+            elif isinstance(prin, dict) and "Service" in prin and not stmt.get("Condition"): public = True
+            if public: break
+        return {"name": r["RoleName"], "arn": r["Arn"], "is_public": public}
+    return parallel_fetch(check, roles)
+
+@cache.cached(timeout=60, key_prefix="sg_status")
+def fetch_sg_status():
+    try: sgs = ec2.describe_security_groups()["SecurityGroups"]
+    except: return []
+    results = []
+    for sg in sgs:
+        is_risky = False
+        risky_ports = []
+        for perm in sg.get("IpPermissions", []):
+            if any(r.get('CidrIp') == '0.0.0.0/0' for r in perm.get('IpRanges', [])):
+                fp = perm.get('FromPort', -1)
+                to_p = perm.get('ToPort', -1)
+                proto = perm.get('IpProtocol', '-1')
+                if proto == '-1': is_risky = True; risky_ports.append("All")
+                elif (fp <= 22 <= to_p) or (fp <= 3389 <= to_p):
+                    is_risky = True
+                    if fp <= 22 <= to_p: risky_ports.append("SSH")
+                    if fp <= 3389 <= to_p: risky_ports.append("RDP")
+        results.append({"id": sg["GroupId"], "name": sg.get("GroupName"), "vpc": sg.get("VpcId"), "is_risky": is_risky, "ports": ",".join(list(set(risky_ports)))})
+    return results
 
 # ==============================================================
-#  MAIN DASHBOARD
+#  MAIN DASHBOARD (Calculated Server Side)
 # ==============================================================
 
 @main_bp.route('/dashboard', methods=['GET'])
 @login_required
 def dashboard():
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        f1, f2, f3, f4, f5, f6 = ex.submit(fetch_s3_status), ex.submit(fetch_ami_status), ex.submit(fetch_secrets_status), ex.submit(fetch_ram_status), ex.submit(fetch_iam_status), ex.submit(fetch_sg_status)
+        d_s3, d_ec2, d_sec, d_ram, d_iam, d_sg = f1.result(), f2.result(), f3.result(), f4.result(), f5.result(), f6.result()
 
-    # Get cached results
-    s3_results = fetch_s3_bucket_status()
-    ami_results = fetch_ec2_ami_status()
+    def calc(d, bad_fn, key):
+        skip = get_skip_list_helper(key)
+        bad = sum(1 for x in d if bad_fn(x) and x.get("name") not in skip and x.get("id") not in skip and x.get("arn") not in skip)
+        ex = sum(1 for x in d if (x.get("name") in skip or x.get("id") in skip or x.get("arn") in skip or "*" in skip))
+        return {"total": len(d), "secure": len(d)-bad-ex, "non_compliant": bad, "excluded": ex}
 
-    # S3 summary
-    s3_secure = sum(1 for b in s3_results if b["is_secure"])
-    s3_non_compliant = sum(1 for b in s3_results if not b["is_secure"])
-    s3_total = len(s3_results)
-
-    # EC2 summary
-    ec2_public = sum(1 for a in ami_results if a["is_public"])
-    ec2_private = len(ami_results) - ec2_public
-
-    summary = {
-        "S3 Buckets": {
-            "total": s3_total,
-            "secure": s3_secure,
-            "non_compliant": s3_non_compliant,
-            "excluded": 0,
-            "link": url_for('main.s3_dashboard')
-        },
-        "EC2 AMI Sharing": {
-            "total": len(ami_results),
-            "secure": ec2_private,
-            "non_compliant": ec2_public,
-            "excluded": 0,
-            "link": url_for('main.ec2_ami_dashboard')
-        }
+    summ = {
+        "S3 Buckets": {**calc(d_s3, lambda x: not x['is_secure'], 's3-public-access'), "link": url_for('main.s3_dashboard')},
+        "EC2 AMI Sharing": {**calc(d_ec2, lambda x: x['is_public'], 'ec2-ami-sharing'), "link": url_for('main.ec2_ami_dashboard')},
+        "Secrets Manager": {**calc(d_sec, lambda x: x['shared'], 'secrets-sharing'), "link": url_for('main.secrets_dashboard')},
+        "RAM Sharing": {**calc(d_ram, lambda x: x['allow_external'], 'ram-sharing'), "link": url_for('main.ram_dashboard')},
+        "IAM Roles": {**calc(d_iam, lambda x: x['is_public'], 'iam-trust-policy'), "link": url_for('main.iam_dashboard')},
+        "Security Groups": {**calc(d_sg, lambda x: x['is_risky'], 'sg-open-ports'), "link": url_for('main.sg_dashboard')}
     }
+    return render_template("dashboard.html", summary=summ)
 
-    return render_template("dashboard.html", summary=summary)
+# --- DETAIL ROUTES ---
+@main_bp.route('/dashboard/s3')
+@login_required
+def s3_dashboard():
+    skip = get_skip_list_helper('s3-public-access')
+    d = fetch_s3_status()
+    items = [{"name": i['name'], "status": "✅ Secure" if i['is_secure'] else "⚠️ Needs Remediation", "excluded": (i['name'] in skip or '*' in skip) and not i['is_secure']} for i in d]
+    return render_template("s3_dashboard.html", buckets=items, summary={})
 
-
-# ==============================================================
-#  VIOLATIONS API
-# ==============================================================
-
-@dashboard_bp.route("/api/violations")
-def get_violations():
-    dynamo = boto3.resource("dynamodb")
-    table = dynamo.Table("remediation_stats")
-
-    try:
-        resp = table.scan()
-        items = resp.get("Items", [])
-        return jsonify({item["resource_type"]: item.get("count", 0) for item in items})
-    except:
-        return jsonify({})
-
-
-# -----------------------------
-# EC2 AMI SHARING DASHBOARD
-# -----------------------------
-@main_bp.route('/dashboard/ec2-ami', methods=['GET'])
+@main_bp.route('/dashboard/ec2-ami')
 @login_required
 def ec2_ami_dashboard():
+    skip = get_skip_list_helper('ec2-ami-sharing')
+    d = fetch_ami_status()
+    items = [{"image_id": i['image_id'], "name": i['name'], "visibility": "Public" if i['is_public'] else "Private", "excluded": i['image_id'] in skip, "needs_remediation": i['is_public']} for i in d]
+    return render_template("ec2_ami_dashboard.html", amis=items, summary={})
 
-    # Skip list
-    table_name = os.getenv('CONFIG_TABLE_NAME', 'remediation_config')
-    config_key = 'ec2-ami-sharing'
+@main_bp.route("/dashboard/secrets")
+@login_required
+def secrets_dashboard():
+    skip = get_skip_list_helper("secrets-sharing")
+    d = fetch_secrets_status()
+    items = [{"name": i['name'], "arn": i['arn'], "visibility": "Public/Shared" if i['shared'] else "Private/Restricted", "excluded": i['name'] in skip or i['arn'] in skip, "needs_remediation": i['shared']} for i in d]
+    summ = {"private": sum(1 for x in items if "Private" in x['visibility'] and not x['excluded']), "shared": sum(1 for x in items if "Public" in x['visibility'] and not x['excluded']), "excluded": sum(1 for x in items if x['excluded'])}
+    return render_template("secrets_dashboard.html", secrets=items, summary=summ)
 
-    skip_list = cache.get(f"skiplist_{config_key}")
-    if skip_list is None:
-        skip_list = []
-        try:
-            resp = dynamodb.get_item(
-                TableName=table_name,
-                Key={'config_key': {'S': config_key}}
-            )
-            if 'Item' in resp and 'excluded_resources' in resp['Item']:
-                skip_list = [x['S'] for x in resp['Item']['excluded_resources']['L']]
-        except:
-            pass
-        cache.set(f"skiplist_{config_key}", skip_list, timeout=300)
+@main_bp.route("/dashboard/ram")
+@login_required
+def ram_dashboard():
+    skip = get_skip_list_helper("ram-sharing")
+    d = fetch_ram_status()
+    items = [{"name": i['name'], "arn": i['arn'], "status": "Public/Shared" if i['allow_external'] else "Private/Restricted", "excluded": i['arn'] in skip or i['arn'].split('/')[-1] in skip, "needs_remediation": i['allow_external']} for i in d]
+    return render_template("ram_dashboard.html", shares=items, summary={})
 
-    # Cached AMI status
-    amis = fetch_ec2_ami_status()
+@main_bp.route("/dashboard/iam")
+@login_required
+def iam_dashboard():
+    skip = get_skip_list_helper("iam-trust-policy")
+    d = fetch_iam_status()
+    items = [{"name": i['name'], "arn": i['arn'], "status": "Public Trust" if i['is_public'] else "Secure", "excluded": i['name'] in skip, "needs_remediation": i['is_public']} for i in d]
+    return render_template("iam_dashboard.html", roles=items, summary={})
 
-    results = []
-    for ami in amis:
-        image_id = ami["image_id"]
-        excluded = (image_id in skip_list or '*' in skip_list)
-        needs_remediation = ami["is_public"]
+@main_bp.route("/dashboard/sg")
+@login_required
+def sg_dashboard():
+    skip = get_skip_list_helper("sg-open-ports")
+    d = fetch_sg_status()
+    items = [{"id": i['id'], "name": i['name'], "vpc": i['vpc'], "status": f"⚠️ Open: {i['ports']}" if i['is_risky'] else "✅ Secure", "excluded": i['id'] in skip, "needs_remediation": i['is_risky']} for i in d]
+    return render_template("sg_dashboard.html", sgs=items, summary={})
 
-        results.append({
-            "image_id": image_id,
-            "name": ami["name"],
-            "visibility": "Public" if ami["is_public"] else "Private/Restricted",
-            "excluded": excluded,
-            "needs_remediation": needs_remediation
-        })
-
-    summary = {
-        "total": len(results),
-        "public": sum(1 for a in results if a["visibility"] == "Public"),
-        "private": sum(1 for a in results if a["visibility"] == "Private/Restricted"),
-        "excluded": sum(1 for a in results if a["excluded"]),
-    }
-
-    return render_template("ec2_ami_dashboard.html", amis=results, summary=summary)
-
-
-# ==============================================================
-#  REMEDIATE EC2 AMI
-# ==============================================================
+# --- REMEDIATION ---
+@main_bp.route('/dashboard/s3/remediate', methods=['POST'])
+@login_required
+def s3_remediate():
+    try: s3.put_public_access_block(Bucket=request.form.get('bucket_name'), PublicAccessBlockConfiguration={'BlockPublicAcls': True, 'IgnorePublicAcls': True, 'BlockPublicPolicy': True, 'RestrictPublicBuckets': True}); flash("Fixed S3", "success")
+    except Exception as e: flash(f"Err: {e}", "danger")
+    cache.delete("s3_status"); return redirect(url_for('main.s3_dashboard'))
 
 @main_bp.route('/dashboard/ec2-ami/remediate', methods=['POST'])
 @login_required
 def ec2_ami_remediate():
-    image_id = request.form.get('image_id')
+    try: ec2.modify_image_attribute(ImageId=request.form.get('image_id'), LaunchPermission={"Remove": [{"Group": "all"}]}); flash("Fixed AMI", "success")
+    except Exception as e: flash(f"Err: {e}", "danger")
+    cache.delete("ami_status"); return redirect(url_for('main.ec2_ami_dashboard'))
 
+@main_bp.route("/dashboard/secrets/remediate", methods=["POST"])
+@login_required
+def secrets_remediate():
+    try: sm.delete_resource_policy(SecretId=request.form.get("secret_arn")); flash("Fixed Secret", "success")
+    except Exception as e: flash(f"Err: {e}", "danger")
+    cache.delete("secrets_status"); return redirect(url_for("main.secrets_dashboard"))
+
+@main_bp.route("/dashboard/ram/remediate", methods=["POST"])
+@login_required
+def ram_remediate():
+    arn = request.form.get("resource_share_arn")
+    try: ram.update_resource_share(resourceShareArn=arn, allowExternalPrincipals=False); flash("Fixed RAM", "success")
+    except ClientError as e:
+        if e.response['Error']['Code'] == 'OperationNotPermittedException':
+             try: ram.delete_resource_share(resourceShareArn=arn); flash("Deleted Standalone RAM Share", "success")
+             except: flash("Failed delete", "danger")
+        else: flash(f"Err: {e}", "danger")
+    cache.delete("ram_status"); return redirect(url_for("main.ram_dashboard"))
+
+@main_bp.route("/dashboard/iam/remediate", methods=["POST"])
+@login_required
+def iam_remediate():
     try:
-        ec2.modify_image_attribute(
-            ImageId=image_id,
-            LaunchPermission={"Remove": [{"Group": "all"}]}
-        )
-        flash(f"✅ Remediated public sharing for AMI {image_id}", "success")
-    except Exception as e:
-        flash(f"❌ Failed to remediate AMI {image_id}: {e}", "danger")
+        acct = sts.get_caller_identity()["Account"]
+        iam.update_assume_role_policy(RoleName=request.form.get("role_name"), PolicyDocument=json.dumps({"Version": "2012-10-17","Statement": [{"Effect": "Allow","Principal": {"AWS": f"arn:aws:iam::{acct}:root"},"Action": "sts:AssumeRole"}]})); flash("Fixed Role", "success")
+    except Exception as e: flash(f"Err: {e}", "danger")
+    cache.delete("iam_status"); return redirect(url_for("main.iam_dashboard"))
 
-    cache.delete("ec2_ami_status")
-    return redirect(url_for('main.ec2_ami_dashboard'))
+@main_bp.route("/dashboard/sg/remediate", methods=["POST"])
+@login_required
+def sg_remediate():
+    gid = request.form.get("group_id")
+    try:
+        sg = ec2.describe_security_groups(GroupIds=[gid])['SecurityGroups'][0]
+        for perm in sg.get("IpPermissions", []):
+            if any(r['CidrIp'] == '0.0.0.0/0' for r in perm.get('IpRanges', [])):
+                fp = perm.get('FromPort', -1)
+                proto = perm.get('IpProtocol', '-1')
+                if proto == '-1' or (fp <= 22) or (fp <= 3389):
+                    kwargs = {'GroupId': gid, 'IpPermissions': [perm]}
+                    ec2.revoke_security_group_ingress(**kwargs)
+        flash(f"Fixed Security Group {gid}", "success")
+    except Exception as e: flash(f"Err: {e}", "danger")
+    cache.delete("sg_status"); return redirect(url_for("main.sg_dashboard"))
+
+@dashboard_bp.route("/api/violations")
+def get_violations():
+    try:
+        items = boto3.resource("dynamodb", region_name=AWS_REGION).Table("remediation_stats").scan().get("Items", [])
+        return jsonify({item["resource_type"]: item.get("count", 0) for item in items})
+    except: return jsonify({})

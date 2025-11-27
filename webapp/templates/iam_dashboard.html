@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #db2777; /* IAM Pink/Red Theme */
+    --bg-main: #f3f4f6;
+    --bg-surface: #ffffff;
+    --success-bg: #dcfce7; --success-text: #166534;
+    --warning-bg: #fef9c3; --warning-text: #854d0e;
+    --danger-bg: #fee2e2; --danger-text: #991b1b;
+  }
+  body { background-color: var(--bg-main); font-family: 'Plus Jakarta Sans', sans-serif; padding-bottom: 60px; margin: 0; }
+  .dashboard-container { max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+  
+  .header-banner {
+    background: linear-gradient(135deg, #db2777 0%, #be185d 100%);
+    border-radius: 20px; padding: 30px; color: white; display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 10px 25px -5px rgba(219, 39, 119, 0.4); margin-bottom: 30px;
+  }
+  .title-group h1 { margin: 0; font-size: 1.75rem; }
+  .back-link { background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 12px; text-decoration: none; font-weight: 600; }
+  
+  .table-wrapper { background: transparent; border-radius: 20px; overflow: hidden; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 12px; }
+  tbody tr { background: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transition: transform 0.2s; border-radius: 12px; }
+  tbody td { padding: 20px; vertical-align: middle; }
+  tbody tr:hover { transform: scale(1.01); }
+  
+  .role-name { font-weight: 700; color: #1e293b; display: block; }
+  .role-arn { font-family: monospace; font-size: 0.8rem; background: #fce7f3; color: #db2777; padding: 2px 6px; border-radius: 4px; }
+  
+  .badge-status { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; }
+  .status-secure { background: var(--success-bg); color: var(--success-text); }
+  .status-public { background: var(--danger-bg); color: var(--danger-text); }
+  
+  .btn-remediate {
+    background: white; color: #db2777; border: 1px solid #db2777; padding: 8px 16px; border-radius: 8px;
+    font-weight: 600; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-remediate:hover { background: #db2777; color: white; }
+</style>
+
+<div class="dashboard-container">
+  <div class="header-banner">
+    <div class="title-group">
+      <h1>IAM Role Trust Dashboard</h1>
+      <p>Detect and remediate roles with public Trust Relationships</p>
+    </div>
+    <a href="{{ url_for('main.dashboard') }}" class="back-link">← Back to Overview</a>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th width="50%" style="text-align:left; padding-left:20px; color:#64748b;">Role Details</th>
+          <th width="25%" style="text-align:left; color:#64748b;">Trust Status</th>
+          <th width="25%" style="text-align:right; padding-right:20px; color:#64748b;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for role in roles %}
+        <tr>
+          <td>
+            <span class="role-name">{{ role.name }}</span>
+            <span class="role-arn">{{ role.arn }}</span>
+          </td>
+          <td>
+            {% if role.status == 'Public Trust' %}
+              <span class="badge-status status-public">⚠️ Public Trust (Danger)</span>
+            {% else %}
+              <span class="badge-status status-secure">🔒 Secure</span>
+            {% endif %}
+            {% if role.excluded %}<span style="font-size:0.75rem; background:#fef3c7; color:#92400e; padding:4px; border-radius:4px; margin-left:5px;">EXCLUDED</span>{% endif %}
+          </td>
+          <td style="text-align:right;">
+            {% if role.needs_remediation %}
+              <form method="POST" action="{{ url_for('main.iam_remediate') }}">
+                <input type="hidden" name="role_name" value="{{ role.name }}">
+                <button type="submit" class="btn-remediate">Restrict Trust</button>
+              </form>
+            {% else %}
+              <span style="color:#cbd5e1; font-weight:600;">--</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

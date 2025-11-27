@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --primary: #ea580c; --bg: #f3f4f6; --surf: #fff; }
+  body { background: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; padding-bottom: 60px; margin: 0; }
+  .dash { max-width: 1100px; margin: 40px auto; padding: 20px; }
+  .head { background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff; padding: 30px; border-radius: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 20px rgba(234,88,12,0.3); }
+  .head h1 { margin: 0; }
+  .back { background: rgba(255,255,255,0.2); color: #fff; padding: 10px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  table { width: 100%; border-spacing: 0 12px; border-collapse: separate; }
+  tr { background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+  td { padding: 20px; }
+  td:first-child { border-radius: 12px 0 0 12px; }
+  td:last-child { border-radius: 0 12px 12px 0; }
+  .gid { font-family: monospace; background: #fff7ed; color: #ea580c; padding: 4px; border-radius: 4px; }
+  .bad { background: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
+  .good { background: #dcfce7; color: #166534; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
+  .btn { background: #fff; border: 1px solid #ea580c; color: #ea580c; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+  .btn:hover { background: #ea580c; color: #fff; }
+</style>
+
+<div class="dash">
+  <div class="head">
+    <div><h1>Security Group Dashboard</h1><p>Detect Open SSH (22) and RDP (3389)</p></div>
+    <a href="{{ url_for('main.dashboard') }}" class="back">← Back</a>
+  </div>
+
+  <table>
+    <thead><tr><th align="left">Group Details</th><th align="left">Status</th><th align="right">Action</th></tr></thead>
+    <tbody>
+      {% for sg in sgs %}
+      <tr>
+        <td>
+          <div style="font-weight:700;">{{ sg.name }}</div>
+          <span class="gid">{{ sg.id }}</span> <span style="font-size:0.8rem; color:#666;">{{ sg.vpc }}</span>
+        </td>
+        <td>
+          {% if 'Open' in sg.status %}
+            <span class="bad">{{ sg.status }}</span>
+          {% else %}
+            <span class="good">{{ sg.status }}</span>
+          {% endif %}
+          {% if sg.excluded %}<span style="background:#fef3c7; color:#92400e; padding:4px; margin-left:5px; border-radius:4px; font-size:0.8rem; font-weight:700;">EXCLUDED</span>{% endif %}
+        </td>
+        <td align="right">
+          {% if sg.needs_remediation %}
+          <form method="POST" action="{{ url_for('main.sg_remediate') }}">
+            <input type="hidden" name="group_id" value="{{ sg.id }}">
+            <button class="btn">Revoke Rules</button>
+          </form>
+          {% else %}--{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

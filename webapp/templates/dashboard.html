@@ -1,394 +1,199 @@
 {% extends "base.html" %}
 {% block content %}
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
-  /* ... (Previous font and root variable definitions remain the same) ... */
   :root {
-    --primary: #2563eb;
-    --primary-dark: #1e40af;
-    --accent: #06b6d4;
-    --success: #10b981;
-    --warning: #f59e0b;
-    --danger: #ef4444;
-    --bg-surface: #ffffff;
-    --bg-main: #f3f4f6;
-    --text-main: #111827;
-    --text-muted: #6b7280;
-    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --card-shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    --primary: #0ea5e9; --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+    --bg-main: #f8fafc; --text-main: #0f172a; --text-muted: #64748b;
+    --card-bg: rgba(255, 255, 255, 0.95);
+    --card-border: 1px solid rgba(255, 255, 255, 1);
+    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   }
 
   body {
-    background-color: var(--bg-main);
-    background-image:
-      radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, transparent 50%),
-      radial-gradient(at 50% 0%, hsla(225,39%,30%,0) 0, transparent 50%),
-      radial-gradient(at 100% 0%, hsla(339,49%,30%,0) 0, transparent 50%);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    color: var(--text-main);
-    -webkit-font-smoothing: antialiased;
-    margin: 0;
-    padding-bottom: 80px;
+    background: linear-gradient(to bottom right, #f0f9ff, #f8fafc);
+    font-family: 'Inter', sans-serif; color: var(--text-main);
+    margin: 0; padding-bottom: 80px;
   }
 
-  /* ... (Animations and Hero styles remain the same) ... */
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .animate-delay-1 { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
-  .animate-delay-2 { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards; opacity: 0; }
-  .animate-delay-3 { animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; opacity: 0; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.7); } 70% { box-shadow: 0 0 0 10px rgba(0,0,0,0); } 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } }
 
+  .animate-enter { animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+  .delay-1 { animation-delay: 0.1s; } .delay-2 { animation-delay: 0.2s; }
+
+  .dashboard-container { max-width: 1280px; margin: 0 auto; padding: 30px 24px; }
+
+  /* Hero */
   .brand-hero {
-    max-width: 1200px;
-    margin: 40px auto 30px;
-    border-radius: 24px;
+    max-width: 1200px; margin: 40px auto 40px; border-radius: 24px;
     background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #0891b2 100%);
     box-shadow: 0 20px 40px -10px rgba(37, 99, 235, 0.4);
-    position: relative;
-    overflow: hidden;
-    text-align: center;
-    color: #fff;
-    padding: 60px 20px;
-    border: 1px solid rgba(255,255,255,0.1);
+    text-align: center; color: #fff; padding: 60px 20px;
+    position: relative; overflow: hidden;
   }
-  /* ... (Rest of Hero styles remain the same) ... */
-  .brand-word { font-size: clamp(32px, 5vw, 56px); font-weight: 800; margin-bottom: 10px; }
-  .live-dot { height: 12px; width: 12px; background: #4ade80; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
-  @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(74,222,128,0.7);} 70% {box-shadow: 0 0 0 10px rgba(0,0,0,0);} 100% {box-shadow: 0 0 0 0 rgba(0,0,0,0);} }
+  .brand-word { font-family: 'Space Grotesk', sans-serif; font-size: clamp(32px, 5vw, 56px); font-weight: 800; margin-bottom: 10px; position: relative; display: inline-block; }
+  .live-dot { height: 12px; width: 12px; background: #4ade80; border-radius: 50%; position: absolute; top: 10px; right: -20px; animation: pulse 2s infinite; }
   .hero-subtitle { font-size: 1.25rem; font-weight: 500; opacity: 0.95; margin: 0; }
   .hero-caption { font-size: 0.95rem; opacity: 0.75; margin: 8px 0 24px; }
   .hero-chips { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .chip { background: rgba(255,255,255,0.15); color: #fff; padding: 8px 16px; border-radius: 100px; font-weight: 600; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(8px); }
+  .chip { background: rgba(255,255,255,0.15); color: #fff; padding: 8px 16px; border-radius: 100px; font-weight: 600; font-size: 0.85rem; backdrop-filter: blur(8px); display: flex; align-items: center; gap: 6px;}
 
-
-  /* ===== UPDATED LAYOUT LOGIC ===== */
-  .dashboard-container {
-    max-width: 1250px; /* Slightly wider to accommodate gaps */
-    margin: 0 auto;
-    padding: 0 20px;
-
-    /* Changed from Grid to Flex to handle centering the last row */
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center; /* This centers the orphans on the last row */
-    gap: 24px;
-    align-items: flex-start;
+  .chip:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
   }
-
-  /* Force chart to be 100% width on its own row */
-  .chart-section {
-    width: 100%;
-    flex: 0 0 100%;
-    background: var(--bg-surface);
-    border-radius: 20px;
-    padding: 30px;
-    box-shadow: var(--card-shadow);
-    border: 1px solid rgba(0,0,0,0.05);
-    margin-bottom: 10px;
+  /* Cards */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+  .modern-card {
+    background: var(--card-bg); border: var(--card-border); border-radius: 24px; padding: 28px;
+    box-shadow: var(--card-shadow); transition: all 0.3s ease; position: relative;
   }
+  .modern-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.05); }
 
-  .chart-wrap { width: 100%; height: 300px; position: relative; }
-  .section-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
-  .section-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card-top { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .icon-wrapper { width: 54px; height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+  .card-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--text-main); margin: 0; }
+  .card-meta { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
 
-  /* ===== CARD STYLING ===== */
-  .resource-card {
-    background: var(--bg-surface);
-    border-radius: 20px;
-    padding: 28px;
-    display: flex;
-    flex-direction: column;
-    box-shadow: var(--card-shadow);
-    border: 1px solid rgba(229, 231, 235, 0.5);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    min-height: 380px;
-    position: relative;
+  /* Metrics */
+  .metrics-list { display: flex; flex-direction: column; gap: 16px; flex-grow: 1; }
+  .metric-row { display: flex; flex-direction: column; gap: 8px; }
+  .metric-label { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; }
+  .progress-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 100px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 100px; transition: width 1s; }
 
-    /* Flex sizing logic */
-    flex: 1 1 340px; /* Grow, Shrink, Basis */
-    max-width: 380px; /* STRICT MAX WIDTH: prevents last 2 cards from stretching too wide */
+  .text-success { color: var(--success); } .bg-success { background: var(--success); }
+  .text-warning { color: var(--warning); } .bg-warning { background: var(--warning); }
+  .text-danger { color: var(--danger); }   .bg-danger { background: var(--danger); }
+
+  .action-btn {
+    margin-top: 24px; display: flex; align-items: center; justify-content: center; width: 100%; padding: 12px;
+    background: var(--text-main); color: white; font-weight: 600; font-size: 0.9rem; border-radius: 12px;
+    text-decoration: none; transition: all 0.2s;
   }
+  .action-btn:hover { background: var(--primary); }
 
-  /* Ensure visually nice spacing even if screen is very wide */
-  @media (min-width: 1200px) {
-    .resource-card {
-      max-width: 360px;
-    }
-  }
-
-  .resource-card:hover { transform: translateY(-8px); box-shadow: var(--card-shadow-hover); border-color: rgba(37, 99, 235, 0.2); }
-
-  /* ... (Rest of internal card styling remains identical) ... */
-  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-  .icon-box { width: 48px; height: 48px; border-radius: 14px; background: #eff6ff; color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
-  .resource-title { font-weight: 700; font-size: 1.15rem; }
-  .metric-group { display: flex; flex-direction: column; gap: 16px; flex-grow: 1; }
-  .metric-item { font-size: 0.95rem; font-weight: 600; }
-  .metric-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
-  .metric-val { opacity: 0.9; }
-  .metric-pct { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
-  .progress-bg { height: 8px; width: 100%; border-radius: 10px; background: #f3f4f6; overflow: hidden; }
-  .progress-fill { height: 100%; border-radius: 10px; transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1); width: 0%; }
-
-  .text-success .progress-fill { background: var(--success); }
-  .text-warning .progress-fill { background: var(--warning); }
-  .text-danger .progress-fill  { background: var(--danger); }
-  .text-success .metric-val { color: #059669; }
-  .text-warning .metric-val { color: #d97706; }
-  .text-danger .metric-val  { color: #dc2626; }
-
-  .total-count { margin-top: 15px; font-size: 0.9rem; color: var(--text-muted); font-weight: 600; text-align: center; padding-top: 15px; border-top: 1px dashed #e5e7eb; }
-
-  .btn-modern { margin-top: 20px; display: block; width: 100%; text-align: center; padding: 12px; border-radius: 12px; background: var(--text-main); color: #fff; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: all 0.3s ease; border: none; cursor: pointer; }
-  .btn-modern:hover { background: var(--primary); transform: translateY(-2px); box-shadow: 0 8px 15px rgba(37, 99, 235, 0.25); }
-
-  .placeholder-content { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; color: #9ca3af; text-align: center; min-height: 200px; }
-  .placeholder-icon { font-size: 3rem; margin-bottom: 15px; opacity: 0.3; }
+  /* Chart */
+  .chart-section { margin-bottom: 40px; background: #fff; padding: 30px; border-radius: 24px; box-shadow: var(--card-shadow); }
+  .chart-wrap { height: 350px; width: 100%; }
 </style>
-
-<div class="brand-hero animate-delay-1">
-  <div class="brand-word">COVDAR<span class="live-dot"></span></div>
-  <p class="hero-subtitle">Cloud-Based Compliance Violation Detection and Remediation</p>
-  <p class="hero-caption">Unified AWS Security & Auto-Remediation Dashboard</p>
-  <div class="hero-chips">
-    <span class="chip">⚡ Real-time Analysis</span>
-    <span class="chip">🛡 Auto-Remediation</span>
-    <span class="chip">☁️ AWS Native</span>
-  </div>
-</div>
 
 <div class="dashboard-container">
 
-  <div class="chart-section animate-delay-2">
-    <div class="section-header">
-      <div class="section-title">
-        <span>📊</span> Remediation History by Category
-      </div>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="categoryChart"></canvas>
-    </div>
-  </div>
-
-  {# S3 CARD #}
-  {% for name, data in summary.items() %}
-    {% if "S3" in name %}
-      <div class="resource-card animate-delay-3">
-        <div class="card-header">
-          <div class="icon-box">🪣</div>
-          <div class="resource-title">{{ name }}</div>
-        </div>
-
-        <div class="metric-group">
-          <div class="metric-item text-success">
-            <div class="metric-header">
-              <span class="metric-val">Compliant</span>
-              <span class="metric-pct">{{ (data.secure / data.total * 100)|round(1) }}%</span>
-            </div>
-            <div class="progress-bg">
-              <div class="progress-fill" data-width="{{ (data.secure / data.total * 100)|round(1) }}"></div>
-            </div>
-          </div>
-
-          <div class="metric-item text-warning">
-            <div class="metric-header">
-              <span class="metric-val">Violations</span>
-              <span class="metric-pct">{{ (data.non_compliant / data.total * 100)|round(1) }}%</span>
-            </div>
-            <div class="progress-bg">
-              <div class="progress-fill" data-width="{{ (data.non_compliant / data.total * 100)|round(1) }}"></div>
-            </div>
-          </div>
-
-          <div class="metric-item text-danger">
-             <div class="metric-header">
-              <span class="metric-val">Excluded</span>
-              <span class="metric-pct">{{ (data.excluded / data.total * 100)|round(1) }}%</span>
-            </div>
-            <div class="progress-bg">
-              <div class="progress-fill" data-width="{{ (data.excluded / data.total * 100)|round(1) }}"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="total-count">Total Resources Scanned: {{ data.total }}</div>
-        <a href="{{ data.link }}" class="btn-modern">View Details</a>
-      </div>
-    {% endif %}
-  {% endfor %}
-
-  {# EC2 CARD #}
-  {% if 'EC2 AMI Sharing' in summary %}
-    {% set data = summary['EC2 AMI Sharing'] %}
-    <div class="resource-card animate-delay-3">
-      <div class="card-header">
-        <div class="icon-box">💻</div>
-        <div class="resource-title">EC2 AMI Sharing</div>
-      </div>
-
-      <div class="metric-group">
-        <div class="metric-item text-success">
-          <div class="metric-header">
-            <span class="metric-val">Secure</span>
-            <span class="metric-pct">{{ (data.secure / data.total * 100)|round(1) }}%</span>
-          </div>
-          <div class="progress-bg">
-            <div class="progress-fill" data-width="{{ (data.secure / data.total * 100)|round(1) }}"></div>
-          </div>
-        </div>
-
-        <div class="metric-item text-warning">
-          <div class="metric-header">
-            <span class="metric-val">Public</span>
-            <span class="metric-pct">{{ (data.non_compliant / data.total * 100)|round(1) }}%</span>
-          </div>
-          <div class="progress-bg">
-            <div class="progress-fill" data-width="{{ (data.non_compliant / data.total * 100)|round(1) }}"></div>
-          </div>
-        </div>
-
-        <div class="metric-item text-danger">
-          <div class="metric-header">
-            <span class="metric-val">Excluded</span>
-            <span class="metric-pct">{{ (data.excluded / data.total * 100)|round(1) }}%</span>
-          </div>
-          <div class="progress-bg">
-             <div class="progress-fill" data-width="{{ (data.excluded / data.total * 100)|round(1) }}"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="total-count">Total AMIs Scanned: {{ data.total }}</div>
-      <a href="{{ url_for('main.ec2_ami_dashboard') }}" class="btn-modern">View Details</a>
-    </div>
-  {% else %}
-    <div class="resource-card animate-delay-3">
-       <div class="card-header">
-        <div class="icon-box">💻</div>
-        <div class="resource-title">EC2 AMI Sharing</div>
-      </div>
-      <div class="placeholder-content">
-        <div class="placeholder-icon">☁️</div>
-        <p>Monitor AMI visibility & detect public sharing.</p>
-      </div>
-      <a href="{{ url_for('main.ec2_ami_dashboard') }}" class="btn-modern">View Dashboard</a>
-    </div>
-  {% endif %}
-
-  {# COMING SOON CARDS #}
-  <div class="resource-card animate-delay-3">
-    <div class="card-header">
-      <div class="icon-box" style="color:#d97706; background:#fef3c7;">🔐</div>
-      <div class="resource-title">Secrets Manager</div>
-    </div>
-    <div class="placeholder-content">
-       <div style="font-size: 1.5rem; font-weight: 700; color: #e5e7eb;">COMING SOON</div>
-       <p style="font-size: 0.85rem; margin-top: 10px;">Enhanced rotation monitoring in progress</p>
+  <div class="brand-hero animate-enter">
+    <div class="brand-word">COVDAR<span class="live-dot"></span></div>
+    <p class="hero-subtitle">Cloud-Based Compliance Violation Detection and Remediation</p>
+    <p class="hero-caption">Unified AWS Security & Auto-Remediation Dashboard</p>
+    <div class="hero-chips">
+      <span class="chip">⚡ Real-time Analysis</span>
+      <span class="chip">🛡 Auto-Remediation</span>
+      <span class="chip">☁️ AWS Native</span>
     </div>
   </div>
 
-  <div class="resource-card animate-delay-3">
-    <div class="card-header">
-      <div class="icon-box" style="color:#7c3aed; background:#ede9fe;">🧩</div>
-      <div class="resource-title">RAM Sharing</div>
-    </div>
-    <div class="placeholder-content">
-       <div style="font-size: 1.5rem; font-weight: 700; color: #e5e7eb;">COMING SOON</div>
-    </div>
+  <div class="chart-section animate-enter delay-1">
+    <h2 style="font-family:'Space Grotesk'; margin:0;">Remediation History</h2>
+    <p style="color:#64748b; margin:5px 0 20px; font-size:0.9rem;">Total automated fixes performed by the system (Historical Data)</p>
+    <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
   </div>
 
-  <div class="resource-card animate-delay-3">
-    <div class="card-header">
-      <div class="icon-box" style="color:#db2777; background:#fce7f3;">👤</div>
-      <div class="resource-title">IAM Roles</div>
-    </div>
-    <div class="placeholder-content">
-       <div style="font-size: 1.5rem; font-weight: 700; color: #e5e7eb;">COMING SOON</div>
-    </div>
-  </div>
+  <div class="cards-grid animate-enter delay-2">
 
+    {# MACRO FOR CARDS using JINJA2 data #}
+    {% macro card(title, icon, data, link, bg='#eff6ff', col='#3b82f6') %}
+    <div class="modern-card">
+      <div class="service-card-inner">
+        <div class="card-top">
+          <div class="icon-wrapper" style="background: {{bg}}; color: {{col}};">{{ icon }}</div>
+          <div><h3 class="card-title">{{ title }}</h3><span class="card-meta">Scanned: {{ data.total }}</span></div>
+        </div>
+        <div class="metrics-list">
+          <div class="metric-row">
+            <div class="metric-label"><span>Secure</span><span class="text-success">{{ (data.secure / data.total * 100)|round(1) if data.total > 0 else 0 }}%</span></div>
+            <div class="progress-track"><div class="progress-bar bg-success" style="width:{{ (data.secure / data.total * 100)|round(1) if data.total > 0 else 0 }}%"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label"><span>Violations</span><span class="text-warning">{{ (data.non_compliant / data.total * 100)|round(1) if data.total > 0 else 0 }}%</span></div>
+            <div class="progress-track"><div class="progress-bar bg-warning" style="width:{{ (data.non_compliant / data.total * 100)|round(1) if data.total > 0 else 0 }}%"></div></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric-label"><span>Excluded</span><span class="text-danger">{{ (data.excluded / data.total * 100)|round(1) if data.total > 0 else 0 }}%</span></div>
+            <div class="progress-track"><div class="progress-bar bg-danger" style="width:{{ (data.excluded / data.total * 100)|round(1) if data.total > 0 else 0 }}%"></div></div>
+          </div>
+        </div>
+        <a href="{{ link }}" class="action-btn">View Details</a>
+      </div>
+    </div>
+    {% endmacro %}
+
+    {# PASSING PYTHON DATA DIRECTLY FOR CARDS (CURRENT STATE) #}
+    {{ card("S3 Buckets", "🪣", summary['S3 Buckets'], summary['S3 Buckets'].link, "#e0f2fe", "#0284c7") }}
+    {{ card("EC2 AMI", "💻", summary['EC2 AMI Sharing'], summary['EC2 AMI Sharing'].link, "#f3e8ff", "#7e22ce") }}
+    {{ card("Secrets", "🔐", summary['Secrets Manager'], summary['Secrets Manager'].link, "#fce7f3", "#db2777") }}
+    {{ card("RAM Shares", "🧩", summary['RAM Sharing'], summary['RAM Sharing'].link, "#ede9fe", "#7c3aed") }}
+    {{ card("IAM Roles", "👤", summary['IAM Roles'], summary['IAM Roles'].link, "#ffedd5", "#ea580c") }}
+    {{ card("Sec Groups", "🛡", summary['Security Groups'], summary['Security Groups'].link, "#dcfce7", "#16a34a") }}
+
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-  // Chart Configuration
+  // --- FETCH HISTORICAL DATA FOR CHART ---
   fetch("/api/violations")
     .then(r => r.json())
     .then(data => {
-      const categories = ["S3", "EC2_AMI", "Secrets_Manager", "RAM", "IAM"];
-      const values = categories.map(k => parseInt(data[k] || 0));
-      // Modern Palette
-      const colors = ["#3b82f6","#8b5cf6","#f43f5e","#06b6d4","#10b981"];
+      const barColors = ['#0284c7', '#7e22ce', '#db2777', '#7c3aed', '#ea580c', '#16a34a'];
       const ctx = document.getElementById("categoryChart").getContext("2d");
-
-      // Gradient for bars
-      const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-      gradient.addColorStop(0, 'rgba(59, 130, 246, 0.8)');
-      gradient.addColorStop(1, 'rgba(59, 130, 246, 0.2)');
 
       new Chart(ctx, {
         type: "bar",
         data: {
-          labels: ["S3 Buckets", "EC2 AMI", "Secrets", "RAM", "IAM Roles"],
+          labels: ["S3", "EC2", "Secrets", "RAM", "IAM", "Sec Groups"],
           datasets: [{
-            label: 'Violations',
-            data: values,
-            backgroundColor: colors,
+            label: 'Total Fixes Performed',
+            // Using API data from DynamoDB (Historical)
+            data: [
+              data["S3"] || 0,
+              data["EC2"] || data["EC2_AMI"] || 0,
+              data["Secrets_Manager"] || 0,
+              data["RAM"] || 0,
+              data["IAM_Role"] || 0,
+              data["Security_Group"] || 0
+            ],
+            backgroundColor: barColors,
             borderRadius: 8,
             borderSkipped: false,
-            barPercentage: 0.6,
-            categoryPercentage: 0.7
+            barThickness: 45,
           }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: {
-            duration: 1500,
-            easing: "easeOutQuart"
-          },
+          responsive: true, maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#1e293b',
+              backgroundColor: '#0f172a',
               padding: 12,
-              titleFont: { family: 'Plus Jakarta Sans', size: 13 },
-              bodyFont: { family: 'Plus Jakarta Sans', size: 13 },
               cornerRadius: 8,
-              displayColors: false
+              callbacks: {
+                label: function(context) {
+                  return context.parsed.y + ' Fixes Performed';
+                }
+              }
             }
           },
           scales: {
-            x: {
-              grid: { display: false },
-              ticks: {
-                color: "#64748b",
-                font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' }
-              }
-            },
-            y: {
-              beginAtZero: true,
-              border: { display: false },
-              grid: { color: "#f1f5f9", borderDash: [5, 5] },
-              ticks: { color: "#94a3b8", stepSize: 1, padding: 10 }
-            }
+            y: { beginAtZero: true, grid: { color: '#e2e8f0', borderDash: [5, 5], drawBorder: false }, border: { display: false } },
+            x: { grid: { display: false, drawBorder: false } }
           }
         }
       });
     })
-    .catch(err => console.log("Chart data load failed (expected in dev if API missing)", err));
-
-  // Animate Progress Bars
-  setTimeout(() => {
-    document.querySelectorAll('.progress-fill').forEach(fill => {
-      const width = fill.getAttribute('data-width');
-      if(width) fill.style.width = width + '%';
-    });
-  }, 300);
+    .catch(err => console.log("Chart Error:", err));
 });
 </script>
 {% endblock %}
