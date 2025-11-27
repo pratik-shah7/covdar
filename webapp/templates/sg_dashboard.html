@@ -4,7 +4,7 @@
 
 <style>
   :root {
-    --primary: #ea580c; /* Orange for Security Groups */
+    --primary: #4f46e5; /* Indigo for Security Groups */
     --bg-main: #f3f4f6;
     --bg-surface: #ffffff;
     --text-main: #1e293b;
@@ -22,7 +22,7 @@
     background-color: var(--bg-main);
     background-image:
       radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, transparent 50%),
-      radial-gradient(at 50% 0%, hsla(28,39%,30%,0) 0, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(245,39%,30%,0) 0, transparent 50%), /* Indigo tint */
       radial-gradient(at 100% 0%, hsla(339,49%,30%,0) 0, transparent 50%);
     font-family: 'Plus Jakarta Sans', sans-serif;
     color: var(--text-main);
@@ -50,14 +50,15 @@
 
   /* ===== HEADER SECTION ===== */
   .header-banner {
-    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    /* Indigo Gradient */
+    background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
     border-radius: 20px;
     padding: 30px;
     color: white;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.4);
+    box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
     margin-bottom: 30px;
     position: relative;
     overflow: hidden;
@@ -143,7 +144,7 @@
   .sg-name { font-weight: 600; color: var(--text-main); }
   .sg-id {
     font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
-    color: var(--primary); background: #fff7ed;
+    color: var(--primary); background: #eef2ff; /* Light Indigo bg */
     padding: 2px 6px; border-radius: 4px; width: fit-content; margin-top: 4px;
   }
   .sg-vpc { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
@@ -159,10 +160,10 @@
 
   /* Action Button */
   .btn-remediate {
-    background: white; color: #ea580c; border: 1px solid #ea580c; padding: 8px 16px; border-radius: 8px;
+    background: white; color: #4f46e5; border: 1px solid #4f46e5; padding: 8px 16px; border-radius: 8px;
     font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; width: 100%; justify-content: center;
   }
-  .btn-remediate:hover { background: #ea580c; color: white; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3); }
+  .btn-remediate:hover { background: #4f46e5; color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
 
   tr.table-success { border-left: 4px solid #10b981; }
   tr.table-warning { border-left: 4px solid #f97316; }
@@ -215,7 +216,6 @@
       </thead>
       <tbody>
         {% for sg in sgs %}
-          {# Determine CSS Class based on Logic #}
           {% set row_class = "table-success" %}
           {% if sg.needs_remediation %}
             {% set row_class = "table-warning" %}
