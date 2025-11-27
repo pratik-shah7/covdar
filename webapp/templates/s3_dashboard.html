@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
 <style>
   :root {
@@ -145,7 +145,7 @@
   /* Specific Card Colors */
   .stat-card.secure .stat-icon { background: var(--success-bg); color: var(--success-text); }
   .stat-card.warning .stat-icon { background: var(--warning-bg); color: var(--warning-text); }
-  .stat-card.excluded .stat-icon { background: var(--danger-bg); color: var(--danger-text); }
+  .stat-card.excluded .stat-icon { background: #f1f5f9; color: var(--text-muted); }
 
   /* ===== TABLE STYLING ===== */
   .table-wrapper {
@@ -157,7 +157,7 @@
   table {
     width: 100%;
     border-collapse: separate;
-    border-spacing: 0 12px; /* Creates spacing between rows */
+    border-spacing: 0 12px;
   }
 
   thead th {
@@ -179,17 +179,15 @@
     border-radius: 12px;
   }
 
-  /* Rounded corners for the row cells */
   tbody td:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
   tbody td:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
 
   tbody td {
     padding: 20px;
     vertical-align: middle;
-    border: none; /* remove default borders */
+    border: none;
   }
 
-  /* Hover effect for row */
   tbody tr:hover {
     transform: scale(1.01);
     box-shadow: 0 10px 20px rgba(0,0,0,0.05);
@@ -225,21 +223,24 @@
 
   /* Special Excluded Tag */
   .tag-excluded {
-    font-size: 0.7rem;
-    background: var(--danger-bg);
-    color: var(--danger-text);
-    padding: 3px 8px;
+    font-size: 0.75rem;
+    background: #fef3c7;
+    color: #92400e;
+    padding: 4px 10px;
     border-radius: 6px;
-    margin-left: 8px;
     font-weight: 700;
-    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
+
+  .text-managed { color: #94a3b8; font-size: 0.9rem; font-style: italic; }
 
   /* Action Button */
   .btn-remediate {
     background: white;
-    color: #ef4444;
-    border: 1px solid #ef4444;
+    color: #dc2626;
+    border: 1px solid #dc2626;
     padding: 8px 16px;
     border-radius: 8px;
     font-size: 0.85rem;
@@ -249,19 +250,19 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    width: 100%;
+    justify-content: center;
   }
 
   .btn-remediate:hover {
-    background: #ef4444;
+    background: #dc2626;
     color: white;
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
   }
 
-  .btn-remediate:active { transform: scale(0.96); }
-
-  /* Left border indicators for status */
+  /* Border Indicators */
   tr.table-success { border-left: 4px solid #10b981; }
-  tr.table-warning { border-left: 4px solid #f59e0b; }
+  tr.table-warning { border-left: 4px solid #f97316; }
   tr.table-secondary { border-left: 4px solid #9ca3af; }
 
 </style>
@@ -308,7 +309,8 @@
         <tr>
           <th width="40%">Bucket Name</th>
           <th width="35%">Compliance Status</th>
-          <th width="25%" style="text-align:right">Actions</th>
+          <th width="25%">Exclusion Status</th>
+          <th width="15%" style="text-align:right">Action</th>
         </tr>
       </thead>
       <tbody>
@@ -335,19 +337,22 @@
                 <span class="badge-status status-warning">
                   ⚠️ Needs Remediation
                 </span>
-                {% if bucket.excluded %}
-                  <span class="tag-excluded">EXCLUDED</span>
-                {% endif %}
-
               {% elif 'Secure' in bucket.status %}
                 <span class="badge-status status-secure">
                   ✅ Secure
                 </span>
-
               {% else %}
                 <span class="badge-status status-excluded">
                   {{ bucket.status }}
                 </span>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if bucket.excluded %}
+                <span class="tag-excluded">⚠️ Excluded</span>
+              {% else %}
+                <span class="text-managed">--</span>
               {% endif %}
             </td>
 
@@ -356,11 +361,11 @@
                 <form method="POST" action="{{ url_for('main.s3_remediate') }}" style="display:inline;" onsubmit="return showLoading(this);">
                   <input type="hidden" name="bucket_name" value="{{ bucket.name }}">
                   <button type="submit" class="btn-remediate">
-                    <span>⚡ Auto-Fix</span>
+                    <span>Fix</span>
                   </button>
                 </form>
               {% else %}
-                <span style="color: #cbd5e1; font-size: 0.85rem; font-weight: 500;">No Action Needed</span>
+                <span style="color: #cbd5e1; font-size: 0.85rem; font-weight: 500;">--</span>
               {% endif %}
             </td>
           </tr>

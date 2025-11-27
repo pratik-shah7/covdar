@@ -135,7 +135,7 @@
     {{ card("Secrets", "🔐", summary['Secrets Manager'], summary['Secrets Manager'].link, "#fce7f3", "#db2777") }}
     {{ card("RAM Shares", "🧩", summary['RAM Sharing'], summary['RAM Sharing'].link, "#ede9fe", "#7c3aed") }}
     {{ card("IAM Roles", "👤", summary['IAM Roles'], summary['IAM Roles'].link, "#ffedd5", "#ea580c") }}
-    {{ card("Sec Groups", "🛡", summary['Security Groups'], summary['Security Groups'].link, "#dcfce7", "#16a34a") }}
+    {{ card("Security Groups", "🛡", summary['Security Groups'], summary['Security Groups'].link, "#dcfce7", "#16a34a") }}
 
   </div>
 </div>
@@ -153,7 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
       new Chart(ctx, {
         type: "bar",
         data: {
-          labels: ["S3", "EC2", "Secrets", "RAM", "IAM", "Sec Groups"],
+          labels: ["S3", "EC2", "Secrets", "RAM", "IAM", "Security Groups"],
           datasets: [{
             label: 'Total Fixes Performed',
             // Using API data from DynamoDB (Historical)

@@ -75,17 +75,8 @@
     filter: blur(40px);
   }
 
-  .title-group h1 {
-    margin: 0;
-    font-size: 1.75rem;
-    font-weight: 700;
-  }
-
-  .title-group p {
-    margin: 5px 0 0;
-    opacity: 0.9;
-    font-size: 0.95rem;
-  }
+  .title-group h1 { margin: 0; font-size: 1.75rem; font-weight: 700; }
+  .title-group p { margin: 5px 0 0; opacity: 0.9; font-size: 0.95rem; }
 
   .back-link {
     background: rgba(255,255,255,0.2);
@@ -100,11 +91,7 @@
     z-index: 2;
     border: 1px solid rgba(255,255,255,0.1);
   }
-
-  .back-link:hover {
-    background: rgba(255,255,255,0.3);
-    transform: translateY(-2px);
-  }
+  .back-link:hover { background: rgba(255,255,255,0.3); transform: translateY(-2px); }
 
   /* ===== METRIC CARDS ===== */
   .stats-grid {
@@ -125,7 +112,6 @@
     border: 1px solid rgba(255,255,255,0.5);
     transition: transform 0.3s ease;
   }
-
   .stat-card:hover { transform: translateY(-5px); }
 
   .stat-icon {
@@ -142,7 +128,6 @@
   .stat-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
   .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
 
-  /* Specific Card Colors */
   .stat-card.secure .stat-icon { background: var(--success-bg); color: var(--success-text); }
   .stat-card.warning .stat-icon { background: var(--warning-bg); color: var(--warning-text); }
   .stat-card.excluded .stat-icon { background: #f1f5f9; color: var(--text-muted); }
@@ -205,7 +190,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.8rem;
     color: var(--primary);
-    background: #eff6ff;
+    background: #fff7ed; /* Light orange tint */
     padding: 2px 6px;
     border-radius: 4px;
     width: fit-content;
@@ -323,7 +308,7 @@
         <tr>
           <th width="35%">AMI Details</th>
           <th width="25%">Visibility</th>
-          <th width="25%">Config</th>
+          <th width="25%">Exclusion Status</th>
           <th width="15%" style="text-align:right">Action</th>
         </tr>
       </thead>
@@ -365,7 +350,7 @@
               {% if ami.excluded %}
                 <span class="tag-excluded">⚠️ Excluded</span>
               {% else %}
-                <span class="text-managed">Standard Policy</span>
+                <span class="text-managed">--</span>
               {% endif %}
             </td>
 

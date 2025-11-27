@@ -1,59 +1,281 @@
 {% extends "base.html" %}
 {% block content %}
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
 <style>
-  :root { --primary: #ea580c; --bg: #f3f4f6; --surf: #fff; }
-  body { background: var(--bg); font-family: 'Plus Jakarta Sans', sans-serif; padding-bottom: 60px; margin: 0; }
-  .dash { max-width: 1100px; margin: 40px auto; padding: 20px; }
-  .head { background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff; padding: 30px; border-radius: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 20px rgba(234,88,12,0.3); }
-  .head h1 { margin: 0; }
-  .back { background: rgba(255,255,255,0.2); color: #fff; padding: 10px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; }
-  table { width: 100%; border-spacing: 0 12px; border-collapse: separate; }
-  tr { background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-  td { padding: 20px; }
-  td:first-child { border-radius: 12px 0 0 12px; }
-  td:last-child { border-radius: 0 12px 12px 0; }
-  .gid { font-family: monospace; background: #fff7ed; color: #ea580c; padding: 4px; border-radius: 4px; }
-  .bad { background: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
-  .good { background: #dcfce7; color: #166534; padding: 6px 12px; border-radius: 20px; font-weight: 600; }
-  .btn { background: #fff; border: 1px solid #ea580c; color: #ea580c; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; }
-  .btn:hover { background: #ea580c; color: #fff; }
+  :root {
+    --primary: #ea580c; /* Orange for Security Groups */
+    --bg-main: #f3f4f6;
+    --bg-surface: #ffffff;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --success-bg: #dcfce7;
+    --success-text: #166534;
+    --warning-bg: #fef9c3;
+    --warning-text: #854d0e;
+    --danger-bg: #fee2e2;
+    --danger-text: #991b1b;
+    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  }
+
+  body {
+    background-color: var(--bg-main);
+    background-image:
+      radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(28,39%,30%,0) 0, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(339,49%,30%,0) 0, transparent 50%);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--text-main);
+    margin: 0;
+    padding-bottom: 60px;
+  }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-enter { animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  /* ===== LAYOUT ===== */
+  .dashboard-container {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+
+  /* ===== HEADER SECTION ===== */
+  .header-banner {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    border-radius: 20px;
+    padding: 30px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.4);
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header-banner::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    filter: blur(40px);
+  }
+
+  .title-group h1 { margin: 0; font-size: 1.75rem; font-weight: 700; }
+  .title-group p { margin: 5px 0 0; opacity: 0.9; font-size: 0.95rem; }
+
+  .back-link {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    backdrop-filter: blur(5px);
+    transition: all 0.3s;
+    z-index: 2;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .back-link:hover { background: rgba(255,255,255,0.3); transform: translateY(-2px); }
+
+  /* ===== METRIC CARDS ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .stat-card {
+    background: var(--bg-surface);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: var(--card-shadow);
+    border: 1px solid rgba(255,255,255,0.5);
+    transition: transform 0.3s ease;
+  }
+  .stat-card:hover { transform: translateY(-5px); }
+
+  .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+  .stat-info { display: flex; flex-direction: column; }
+  .stat-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+
+  .stat-card.secure .stat-icon { background: var(--success-bg); color: var(--success-text); }
+  .stat-card.warning .stat-icon { background: var(--warning-bg); color: var(--warning-text); }
+  .stat-card.excluded .stat-icon { background: #f1f5f9; color: var(--text-muted); }
+
+  /* ===== TABLE STYLING ===== */
+  .table-wrapper { background: transparent; border-radius: 20px; overflow: hidden; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 12px; }
+
+  thead th {
+    background: transparent; color: var(--text-muted); font-size: 0.85rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.05em; padding: 0 20px 5px; text-align: left; border: none;
+  }
+
+  tbody tr { background: var(--bg-surface); box-shadow: var(--card-shadow); transition: all 0.3s ease; border-radius: 12px; }
+  tbody td:first-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+  tbody td:last-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+  tbody td { padding: 20px; vertical-align: middle; border: none; }
+  tbody tr:hover { transform: scale(1.01); box-shadow: 0 10px 20px rgba(0,0,0,0.05); z-index: 2; position: relative; }
+
+  /* Identity Column */
+  .sg-identity { display: flex; flex-direction: column; }
+  .sg-name { font-weight: 600; color: var(--text-main); }
+  .sg-id {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+    color: var(--primary); background: #fff7ed;
+    padding: 2px 6px; border-radius: 4px; width: fit-content; margin-top: 4px;
+  }
+  .sg-vpc { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* Status Badges */
+  .badge-status { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; gap: 6px; }
+  .status-secure { background: var(--success-bg); color: var(--success-text); border: 1px solid rgba(22, 101, 52, 0.1); }
+  .status-danger { background: var(--danger-bg); color: var(--danger-text); border: 1px solid rgba(153, 27, 27, 0.1); }
+
+  /* Config Tag */
+  .tag-excluded { font-size: 0.75rem; background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .text-managed { color: #94a3b8; font-size: 0.9rem; font-style: italic; }
+
+  /* Action Button */
+  .btn-remediate {
+    background: white; color: #ea580c; border: 1px solid #ea580c; padding: 8px 16px; border-radius: 8px;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; width: 100%; justify-content: center;
+  }
+  .btn-remediate:hover { background: #ea580c; color: white; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3); }
+
+  tr.table-success { border-left: 4px solid #10b981; }
+  tr.table-warning { border-left: 4px solid #f97316; }
 </style>
 
-<div class="dash">
-  <div class="head">
-    <div><h1>Security Group Dashboard</h1><p>Detect Open SSH (22) and RDP (3389)</p></div>
-    <a href="{{ url_for('main.dashboard') }}" class="back">← Back</a>
+<div class="dashboard-container">
+  <div class="header-banner animate-enter">
+    <div class="title-group">
+      <h1>Security Group Dashboard</h1>
+      <p>Detect and revoke open SSH (22) and RDP (3389) rules</p>
+    </div>
+    <a href="{{ url_for('main.dashboard') }}" class="back-link">← Back to Overview</a>
   </div>
 
-  <table>
-    <thead><tr><th align="left">Group Details</th><th align="left">Status</th><th align="right">Action</th></tr></thead>
-    <tbody>
-      {% for sg in sgs %}
-      <tr>
-        <td>
-          <div style="font-weight:700;">{{ sg.name }}</div>
-          <span class="gid">{{ sg.id }}</span> <span style="font-size:0.8rem; color:#666;">{{ sg.vpc }}</span>
-        </td>
-        <td>
-          {% if 'Open' in sg.status %}
-            <span class="bad">{{ sg.status }}</span>
-          {% else %}
-            <span class="good">{{ sg.status }}</span>
-          {% endif %}
-          {% if sg.excluded %}<span style="background:#fef3c7; color:#92400e; padding:4px; margin-left:5px; border-radius:4px; font-size:0.8rem; font-weight:700;">EXCLUDED</span>{% endif %}
-        </td>
-        <td align="right">
+  <div class="stats-grid animate-enter delay-1">
+    <div class="stat-card secure">
+      <div class="stat-icon">✅</div>
+      <div class="stat-info">
+        <span class="stat-label">Secure</span>
+        <span class="stat-value">{{ summary.secure }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card warning">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-info">
+        <span class="stat-label">Not Secured</span>
+        <span class="stat-value">{{ summary.risky }}</span>
+      </div>
+    </div>
+
+    <div class="stat-card excluded">
+      <div class="stat-icon">🚫</div>
+      <div class="stat-info">
+        <span class="stat-label">Excluded</span>
+        <span class="stat-value">{{ summary.excluded }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper animate-enter delay-2">
+    <table>
+      <thead>
+        <tr>
+          <th width="40%">Group Details</th>
+          <th width="25%">Port Status</th>
+          <th width="20%">Exclusion Status</th>
+          <th width="15%" style="text-align:right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sg in sgs %}
+          {# Determine CSS Class based on Logic #}
+          {% set row_class = "table-success" %}
           {% if sg.needs_remediation %}
-          <form method="POST" action="{{ url_for('main.sg_remediate') }}">
-            <input type="hidden" name="group_id" value="{{ sg.id }}">
-            <button class="btn">Revoke Rules</button>
-          </form>
-          {% else %}--{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+            {% set row_class = "table-warning" %}
+          {% endif %}
+
+          <tr class="{{ row_class }}">
+            <td>
+              <div class="sg-identity">
+                <span class="sg-name">{{ sg.name }}</span>
+                <span class="sg-id">{{ sg.id }}</span>
+                <span class="sg-vpc">{{ sg.vpc }}</span>
+              </div>
+            </td>
+
+            <td>
+              {% if 'Open' in sg.status %}
+                <span class="badge-status status-danger">
+                  {{ sg.status }}
+                </span>
+              {% else %}
+                <span class="badge-status status-secure">
+                  ✅ Secure
+                </span>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if sg.excluded %}
+                <span class="tag-excluded">⚠️ Excluded</span>
+              {% else %}
+                <span class="text-managed">--</span>
+              {% endif %}
+            </td>
+
+            <td style="text-align:right;">
+              {% if sg.needs_remediation %}
+                <form method="POST" action="{{ url_for('main.sg_remediate') }}" onsubmit="return showLoading(this);">
+                  <input type="hidden" name="group_id" value="{{ sg.id }}">
+                  <button type="submit" class="btn-remediate">
+                    Revoke Rules
+                  </button>
+                </form>
+              {% else %}
+                <span style="color:#cbd5e1;font-size:0.85rem;font-weight:500;">--</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
+
+<script>
+function showLoading(form) {
+  const btn = form.querySelector('button');
+  btn.style.opacity = '0.7';
+  btn.innerHTML = '<span>🔄 Processing...</span>';
+  btn.disabled = true;
+  return true;
+}
+</script>
 {% endblock %}

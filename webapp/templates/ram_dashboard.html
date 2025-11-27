@@ -145,7 +145,7 @@
   .status-danger { background: var(--warning-bg); color: var(--warning-text); border: 1px solid rgba(133, 77, 14, 0.1); }
 
   .tag-excluded { font-size: 0.75rem; background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
-  .text-managed { color: #94a3b8; font-size: 0.9rem; font-style: italic; }
+  .text-managed { color: #94a3b8; font-size: 0.9rem; font-style: italic; font-weight: 500; }
 
   .btn-remediate {
     background: white; color: #7c3aed; border: 1px solid #7c3aed; padding: 8px 16px; border-radius: 8px;
@@ -198,7 +198,7 @@
         <tr>
           <th width="45%">Resource Share Details</th>
           <th width="20%">Status</th>
-          <th width="20%">Config</th>
+          <th width="20%">Exclusion Status</th>
           <th width="15%" style="text-align:right">Action</th>
         </tr>
       </thead>
@@ -229,7 +229,7 @@
               {% if s.excluded %}
                 <span class="tag-excluded">⚠️ Excluded</span>
               {% else %}
-                <span class="text-managed">Standard Policy</span>
+                <span class="text-managed">--</span>
               {% endif %}
             </td>
 
